@@ -56,6 +56,14 @@
     }
   };
   function enterExam(){setTop();$("examTitle").textContent=isExaminer()?"Керування іспитом":"Практичний іспит";$("examSub").textContent=isExaminer()?(exam.candidate?`${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}`:"Очікування підключення екзаменованого"):`Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}`;$("examCode").textContent="КОД "+exam.code;$("examRoleLabel").textContent=isExaminer()?"ПАНЕЛЬ ЕКЗАМЕНАТОРА":"ПАНЕЛЬ ЕКЗАМЕНОВАНОГО";$("examinerLayout").classList.toggle("hidden",!isExaminer());$("candidateLayout").classList.toggle("hidden",isExaminer());$("candidateFinishBar").classList.toggle("hidden",isExaminer());$("resultView").classList.add("hidden");show("examView");subscribe();renderExam();}
+  $("copyExamCode").onclick=async()=>{
+    if(!exam?.code)return;
+    try{
+      if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(exam.code);}
+      else{const temp=document.createElement("textarea");temp.value=exam.code;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const copied=document.execCommand("copy");temp.remove();if(!copied)throw new Error("copy failed");}
+      toast("Код іспиту скопійовано: "+exam.code);
+    }catch(error){toast("Не вдалося скопіювати. Код: "+exam.code);}
+  };
   $("leaveExam").onclick=()=>{if(channel&&supabase)supabase.removeChannel(channel);exam=null;user=null;setTop();show("homeView");};
   $("announcementText").oninput=()=>{$("textCounter").textContent=$("announcementText").value.length+" / 200";};
   $("announcementForm").onsubmit=async e=>{
