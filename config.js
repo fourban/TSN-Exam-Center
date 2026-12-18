@@ -1,5 +1,5 @@
-// Вставте дані свого проєкту Supabase. Не вставляйте service_role key — лише anon/public key.
+// Supabase project configuration. Use only the publishable/anon key in the browser.
 window.TSN_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://oevfbzkgmyxmvwubgodc.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_GfPqZMuhFbIFS0OXpqffNQ_Gmth273Y"
 };
