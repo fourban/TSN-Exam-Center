@@ -18,3 +18,29 @@
 .menu-back-btn{grid-column:1/-1;justify-self:start;margin-bottom:0;padding:9px 13px;border:1px solid #303a3a;border-radius:9px;background:#151c1c;color:#b9c5c2;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.18s}.menu-back-btn:hover{border-color:var(--mint);color:var(--mint)}
 
 .candidate-edit-box{display:flex;flex-direction:column;gap:10px;margin:16px 0}.candidate-edit-box label{display:flex;flex-direction:column;gap:8px;color:#b7c0c0;font-size:12px;font-weight:700}.candidate-edit-box textarea{min-height:110px;line-height:1.5}.candidate-edit-box .ghost-btn{align-self:flex-end}.detail-message b{display:block;color:#9eaaa8;font-size:11px;margin-bottom:8px}
+
+/* Компактний підсумок іспиту: усі повідомлення та оцінки в одному огляді */
+.result-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:12px}
+.result-heading h3{margin:0 0 5px;font-size:19px}
+.result-heading .muted{margin:0;font-size:10px;line-height:1.45}
+.result-total{flex:0 0 auto;text-align:right}
+.result-total b{display:block;color:var(--mint);font-size:25px;line-height:1.1;font-variant-numeric:tabular-nums}
+.result-total span{font-size:9px;color:var(--muted)}
+.result-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
+.result-summary .stat{padding:8px 10px}
+.result-summary .stat b{font-size:17px}
+.result-summary .stat span{font-size:9px}
+.result-verdict{display:inline-flex;margin:0 0 12px;padding:5px 10px}
+.result-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.result-row{min-width:0;padding:9px 10px;border:1px solid #283030;border-radius:9px;background:#0d1212}
+.result-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.result-row-head strong{font-size:10px;min-width:0;overflow-wrap:anywhere}
+.result-row-head .tag{flex:0 0 auto;font-size:8px;padding:3px 6px}
+.result-message{margin:5px 0;padding:6px 8px;border-radius:6px;background:#141a1a}
+.result-message.edited{border-left:2px solid var(--mint)}
+.result-message span{display:block;color:#8d9997;font-size:8px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin-bottom:3px}
+.result-message p{margin:0;color:#d1d9d7;font-size:10px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.result-row-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-top:6px;color:#9ba6a4;font-size:9px;line-height:1.35}
+.result-row-foot b{color:#dce5e2;white-space:nowrap}
+@media(max-width:800px){.result-list{grid-template-columns:1fr}.result-heading{align-items:flex-start}.result-total b{font-size:22px}}
+@media(max-width:520px){.results{padding:14px}.result-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.result-row-foot{flex-direction:column;gap:3px}}
