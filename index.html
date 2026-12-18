@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b0c">
+  <title>TSN • Екзаменаційний центр</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">▤</div>
+      <div class="brand"><strong>ТСН</strong><span id="connectionState" class="online-pill">● Локальний режим</span></div>
+      <div class="top-caption">ЕКЗАМЕНАЦІЙНИЙ ЦЕНТР</div>
+      <div class="top-user" id="topUser">Не авторизовано</div>
+    </header>
+    <main id="app" class="main">
+      <section id="homeView" class="welcome-view">
+        <div class="eyebrow">TRAINING / MODERATION</div>
+        <h1>Центр практичної<br><span>підготовки ТСН</span></h1>
+        <p class="lead">Система проведення та оцінювання практичних іспитів із модерації оголошень.</p>
+        <div class="role-grid">
+          <button class="role-card" id="chooseExaminer"><span class="role-icon">✎</span><b>Екзаменатор</b><small>Створити іспит та оцінювати відповіді</small><span class="arrow">→</span></button>
+          <button class="role-card" id="chooseCandidate"><span class="role-icon">▣</span><b>Екзаменований(-а)</b><small>Приєднатися та модерувати оголошення</small><span class="arrow">→</span></button>
+        </div>
+        <div class="notice"><span>ⓘ</span><span>Для роботи на різних пристроях налаштуйте Supabase за інструкцією в README. Без нього доступний локальний демонстраційний режим.</span></div>
+      </section>
+      <section id="identityView" class="panel narrow hidden">
+        <button class="back-link" id="backHome">← На головну</button>
+        <div class="eyebrow">ІДЕНТИФІКАЦІЯ УЧАСНИКА</div>
+        <h2 id="identityTitle">Дані учасника</h2>
+        <p class="muted" id="identityHint">Вкажіть дані для участі в іспиті.</p>
+        <form id="identityForm" class="form-stack">
+          <label>Ім'я<input id="firstName" required maxlength="32" placeholder="Наприклад, Leonardo"></label>
+          <label>Прізвище<input id="lastName" required maxlength="32" placeholder="Наприклад, Bellini"></label>
+          <label>Статичний ID<input id="staticId" required maxlength="16" placeholder="Наприклад, 2375"></label>
+          <div id="joinCodeWrap" class="hidden"><label>Код іспиту<input id="joinCode" maxlength="8" placeholder="Код від екзаменатора"></label></div>
+          <button class="primary-btn" type="submit">Продовжити <span>→</span></button>
+        </form>
+      </section>
+      <section id="examView" class="hidden">
+        <div class="exam-heading">
+          <div><div class="eyebrow" id="examRoleLabel">АКТИВНИЙ ІСПИТ</div><h2 id="examTitle">Іспит</h2><p id="examSub" class="muted"></p></div>
+          <div class="exam-actions"><span class="code-chip" id="examCode">КОД —</span><button class="ghost-btn" id="leaveExam">Вийти</button></div>
+        </div>
+        <div id="examinerLayout" class="workspace hidden">
+          <section class="work-column">
+            <div class="section-head"><div><h3>Нове оголошення</h3><p>Створіть завдання для екзаменованого</p></div><span class="live-dot">LIVE</span></div>
+            <form id="announcementForm" class="form-stack compact">
+              <div class="two-col"><label>Ім'я автора<input id="authorName" value="Ichigo Kurasaki" required></label><label>Статичний ID<input id="authorId" value="2375" required></label></div>
+              <label>Текст оголошення<textarea id="announcementText" required maxlength="200" rows="3" placeholder="Введіть текст оголошення..."></textarea><small class="counter" id="textCounter">0 / 200</small></label>
+              <div class="two-col"><label>Тип оголошення<select id="announcementType"><option value="Сповіщення">Сповіщення</option><option value="Чат">Чат</option></select></label><label>Терміновість<select id="urgent"><option value="Ні">Звичайне</option><option value="Так">Термінове</option></select></label></div>
+              <div class="three-col"><label>Телефон<input id="phone" placeholder="—"></label><label>Місцезнаходження<input id="location" placeholder="—"></label><label>Винагорода<input id="reward" placeholder="—"></label></div>
+              <label>Бали за правильну відповідь<input id="taskPoints" type="number" min="0" max="1000" value="1" required></label>
+              <button class="primary-btn" type="submit">Надіслати оголошення <span>↗</span></button>
+            </form>
+            <div class="section-head list-head"><div><h3>Надіслані завдання</h3><p id="taskCount">0 завдань</p></div></div>
+            <div id="examinerTasks" class="task-list"></div>
+          </section>
+          <section class="work-column right-column">
+            <div class="section-head"><div><h3>Контроль модерації</h3><p>Оцінюйте кожну відповідь після її отримання</p></div></div>
+            <div class="stats-grid" id="examinerStats"></div>
+            <div id="gradingList" class="grading-list"></div>
+            <div class="exam-settings">
+              <h3>Параметри іспиту</h3>
+              <div class="two-col"><label>Кількість завдань<input id="targetTasks" type="number" min="1" max="100" value="10"></label><label>Мінімум балів<input id="passingScore" type="number" min="0" max="10000" value="8"></label></div>
+              <button id="saveSettings" class="ghost-btn">Зберегти параметри</button>
+            </div>
+          </section>
+        </div>
+        <div id="candidateLayout" class="workspace candidate-workspace hidden">
+          <section class="candidate-list-column">
+            <div class="section-head"><div><h3>Оголошення</h3><p>Завдання для модерації</p></div><span class="count-chip" id="candidatePending">0 очікують</span></div>
+            <div id="candidateTasks" class="task-list"></div>
+          </section>
+          <section class="candidate-detail-column">
+            <div id="emptyDetail" class="empty-detail"><div>▤</div><h3>Оберіть оголошення</h3><p>Натисніть на картку ліворуч, щоб відкрити вікно модерації.</p></div>
+            <div id="candidateDetail" class="detail-card hidden"></div>
+          </section>
+        </div>
+        <div class="bottom-bar hidden" id="candidateFinishBar"><span id="candidateProgress">Іспит триває</span><button id="finishExam" class="danger-btn">Завершити іспит</button></div>
+        <div id="resultView" class="results hidden"></div>
+      </section>
+    </main>
+    <footer><span>TSN EXAM CENTER</span><span>Практична підготовка • San Andreas</span></footer>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
