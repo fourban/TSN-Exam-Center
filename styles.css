@@ -13,3 +13,6 @@
 .copy-code:hover{color:var(--mint)}
 .copy-symbol{font-size:18px;line-height:1;color:var(--mint)}
 @media(max-width:520px){.exam-actions{align-items:stretch;flex-direction:column}.session-code{justify-content:space-between}.session-code-info strong{font-size:21px}.exam-actions>.ghost-btn{align-self:flex-end}}
+
+/* Кнопки повернення до головного меню з обох робочих панелей */
+.menu-back-btn{grid-column:1/-1;justify-self:start;margin-bottom:0;padding:9px 13px;border:1px solid #303a3a;border-radius:9px;background:#151c1c;color:#b9c5c2;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.18s}.menu-back-btn:hover{border-color:var(--mint);color:var(--mint)}
