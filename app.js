@@ -15,7 +15,7 @@
   const fmt = d => new Date(d).toLocaleString("uk-UA",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const statusLabel = t => t.decision ? (t.decision==="approve"?"Схвалено":"Відхилено") : "Очікує модерації";
   const isExaminer = () => role==="examiner";
-  function setTop(){ $("topUser").textContent=user?'${user.first} ${user.last} • #${user.id}':"Не авторизовано"; $("connectionState").textContent=localMode?"● Локальний режим":"● Синхронізація"; }
+  function setTop(){ $("topUser").textContent=user?`${user.first} ${user.last} • #${user.id}`:"Не авторизовано"; $("connectionState").textContent=localMode?"● Локальний режим":"● Синхронізація"; }
   function newExam(){
     return {code:code(),status:"active",createdAt:now(),examiner:user,candidate:null,settings:{target:10,passing:8},tasks:[]};
   }
@@ -55,7 +55,7 @@
       exam.candidate=user;await saveExam();enterExam();
     }
   };
-  function enterExam(){setTop();$("examTitle").textContent=isExaminer()?"Керування іспитом":"Практичний іспит";$("examSub").textContent=isExaminer()?(exam.candidate?'${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}':"Очікування підключення екзаменованого"):'Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}';$("examCode").textContent="КОД "+exam.code;$("examRoleLabel").textContent=isExaminer()?"ПАНЕЛЬ ЕКЗАМЕНАТОРА":"ПАНЕЛЬ ЕКЗАМЕНОВАНОГО";$("examinerLayout").classList.toggle("hidden",!isExaminer());$("candidateLayout").classList.toggle("hidden",isExaminer());$("candidateFinishBar").classList.toggle("hidden",isExaminer());$("resultView").classList.add("hidden");show("examView");subscribe();renderExam();}
+  function enterExam(){setTop();$("examTitle").textContent=isExaminer()?"Керування іспитом":"Практичний іспит";$("examSub").textContent=isExaminer()?(exam.candidate?`${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}`:"Очікування підключення екзаменованого"):`Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}`;$("examCode").textContent="КОД "+exam.code;$("examRoleLabel").textContent=isExaminer()?"ПАНЕЛЬ ЕКЗАМЕНАТОРА":"ПАНЕЛЬ ЕКЗАМЕНОВАНОГО";$("examinerLayout").classList.toggle("hidden",!isExaminer());$("candidateLayout").classList.toggle("hidden",isExaminer());$("candidateFinishBar").classList.toggle("hidden",isExaminer());$("resultView").classList.add("hidden");show("examView");subscribe();renderExam();}
   $("leaveExam").onclick=()=>{if(channel&&supabase)supabase.removeChannel(channel);exam=null;user=null;setTop();show("homeView");};
   $("announcementText").oninput=()=>{$("textCounter").textContent=$("announcementText").value.length+" / 200";};
   $("announcementForm").onsubmit=async e=>{
