@@ -68,7 +68,7 @@
   $("saveSettings").onclick=async()=>{const target=Math.max(1,Math.min(100,Number($("targetTasks").value)||1));const passing=Math.max(0,Number($("passingScore").value)||0);if(target<exam.tasks.length){toast("Кількість завдань не може бути меншою за вже надіслані.");return;}exam.settings={target,passing};await saveExam();renderExam();toast("Параметри іспиту збережено.");};
   function renderExam(){
     if(!exam)return;
-    $("examSub").textContent=isExaminer()?(exam.candidate?'${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}':"Очікування підключення екзаменованого"):'Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}';
+    $("examSub").textContent=isExaminer()?(exam.candidate?`${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}`:"Очікування підключення екзаменованого"):`Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}`;
     $("examinerTasks").innerHTML=exam.tasks.map(t=>`<div class="task-card"><div class="task-top"><span>${esc(t.author)} <span style="color:#788">#${esc(t.authorId)}</span></span><span>${fmt(t.createdAt)}</span></div><div class="task-body">${esc(t.text)}</div><div class="tag-row"><span class="tag">${esc(t.type)}</span>${t.urgent?'<span class="tag urgent">Терміново</span>':''}<span class="tag ${t.graded!==null?'good':t.decision?'wait':''}">${t.graded===null?(t.decision?"Очікує оцінки":"Очікує модерації"):(t.graded?"Оцінено правильно":"Оцінено неправильно")}</span></div></div>`).join("")||'<p class="muted">Поки що немає надісланих оголошень.</p>';
     $("taskCount").textContent=`${exam.tasks.length} / ${exam.settings.target} завдань`;
     $("targetTasks").value=exam.settings.target;$("passingScore").value=exam.settings.passing;
