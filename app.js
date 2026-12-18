@@ -64,7 +64,14 @@
       toast("Код іспиту скопійовано: "+exam.code);
     }catch(error){toast("Не вдалося скопіювати. Код: "+exam.code);}
   };
-  $("leaveExam").onclick=()=>{if(channel&&supabase)supabase.removeChannel(channel);exam=null;user=null;setTop();show("homeView");};
+  function returnToMainMenu(){
+    if(!confirm("Повернутися до головного меню? Поточний іспит залишиться активним, і до нього можна буде приєднатися за кодом."))return;
+    if(channel&&supabase){supabase.removeChannel(channel);channel=null;}
+    exam=null;user=null;selectedTask=null;setTop();show("homeView");
+  }
+  $("leaveExam").onclick=returnToMainMenu;
+  $("examinerBackHome").onclick=returnToMainMenu;
+  $("candidateBackHome").onclick=returnToMainMenu;
   $("announcementText").oninput=()=>{$("textCounter").textContent=$("announcementText").value.length+" / 200";};
   $("announcementForm").onsubmit=async e=>{
     e.preventDefault();if(exam.status!=="active"){toast("Іспит уже завершено.");return;}
