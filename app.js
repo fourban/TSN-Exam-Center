@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const views = ["homeView","identityView","examView"];
-  let role = null, user = null, exam = null, selectedTask = null, supabase = null, channel = null, localMode = true, editSaveTimer = null, saveQueue = Promise.resolve();
+  let role = null, user = null, exam = null, selectedTask = null, supabase = null, channel = null, localMode = true, editSaveTimer = null, approveCooldownTimer = null, lastEditAt = 0, saveQueue = Promise.resolve();
   const config = window.TSN_CONFIG || {};
   if (config.SUPABASE_URL && config.SUPABASE_ANON_KEY && window.supabase) {
     supabase = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY);
@@ -20,13 +20,15 @@
     return {code:code(),status:"active",createdAt:now(),examiner:user,candidate:null,settings:{target:10,passing:8},tasks:[]};
   }
   async function saveExam(){
-    const snapshot=JSON.parse(JSON.stringify(exam));
-    if(localMode){localStorage.setItem("tsn_exam_"+snapshot.code,JSON.stringify(snapshot));return;}
+    if(localMode){localStorage.setItem("tsn_exam_"+exam.code,JSON.stringify(exam));return true;}
     saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+      // Знімок формується безпосередньо перед записом, а не до очікування черги.
+      const snapshot=JSON.parse(JSON.stringify(exam));
       const {error}=await supabase.from("exams").upsert({code:snapshot.code,state:snapshot,updated_at:now()},{onConflict:"code"});
       if(error)throw error;
     });
-    try{await saveQueue;}catch(error){console.error(error);toast("Не вдалося зберегти дані. Перевірте з'єднання.");}
+    try{await saveQueue;return true;}
+    catch(error){console.error(error);toast("Не вдалося зберегти дані. Перевірте з'єднання.");return false;}
   }
   async function loadExam(c){
     if(localMode){const raw=localStorage.getItem("tsn_exam_"+c);return raw?JSON.parse(raw):null;}
@@ -108,9 +110,57 @@
     const t=exam.tasks.find(x=>x.id===selectedTask);if(!t)return;
     $("emptyDetail").classList.add("hidden");$("candidateDetail").classList.remove("hidden");
     $("candidateDetail").innerHTML=`<div class="eyebrow">МОДЕРАЦІЯ ОГОЛОШЕННЯ</div><h3>${esc(t.author)} <span style="color:#899">#${esc(t.authorId)}</span></h3><div class="detail-meta">${fmt(t.createdAt)} · ${esc(t.type)} ${t.urgent?'· <span style="color:#ff686d">Терміново</span>':''}</div><div class="candidate-edit-box"><label>Текст оголошення<textarea id="candidateEditText" rows="7" maxlength="200" ${t.decision?"disabled":""}>${esc(t.text)}</textarea></label>${!t.decision?'<div class="candidate-edit-actions"><button class="reset-text-btn" id="resetEditedText" type="button">↶ Скинути до початкового</button></div>':""}</div><div class="detail-fields"><div class="detail-field"><span>Номер телефону</span><b>${esc(t.phone)}</b></div><div class="detail-field"><span>Місцезнаходження</span><b>${esc(t.location)}</b></div><div class="detail-field"><span>Винагорода</span><b>${esc(t.reward)}</b></div></div>${t.decision?`<div class="tag ${t.decision==='approve'?'good':'urgent'}">${statusLabel(t)}</div><p class="muted">${t.reason?'Причина: '+esc(t.reason):'Результат передано екзаменатору.'}</p>`:`<div class="moderation-actions"><button class="reject-btn" id="rejectTask">Відхилити</button><button class="approve-btn" id="approveTask">Схвалити</button></div><div id="reasonBox" class="reason-box hidden"><label class="muted">Причина відхилення<textarea id="rejectReason" rows="3" placeholder="Вкажіть причину..."></textarea></label><button class="danger-btn" id="confirmReject">Підтвердити відхилення</button></div>`}`;
-    if(!t.decision){$("candidateEditText").oninput=()=>{t.text=$("candidateEditText").value;t.editedAt=now();if(editSaveTimer)clearTimeout(editSaveTimer);editSaveTimer=setTimeout(async()=>{editSaveTimer=null;await saveExam();toast("Зміни автоматично збережено.");},600);};$("resetEditedText").onclick=async()=>{if(editSaveTimer){clearTimeout(editSaveTimer);editSaveTimer=null;}const original=t.originalText??t.text;if(t.text===original){$("candidateEditText").value=original;toast("Текст уже початковий.");return;}t.text=original;t.editedAt=now();$("candidateEditText").value=original;await saveExam();renderExam();toast("Початковий текст відновлено.");};$("approveTask").onclick=()=>decide(t,"approve","");$("rejectTask").onclick=()=>{$("reasonBox").classList.remove("hidden");};$("confirmReject").onclick=()=>{const reason=$("rejectReason").value.trim();if(!reason){toast("Вкажіть причину відхилення.");return;}decide(t,"reject",reason);};}
+    if(!t.decision){
+      const approveButton=$("approveTask");
+      const updateApproveCooldown=()=>{
+        const remaining=Math.max(0,2000-(Date.now()-lastEditAt));
+        approveButton.disabled=remaining>0;
+        approveButton.textContent=remaining>0?"Зачекайте "+Math.ceil(remaining/1000)+" с…":"Схвалити";
+        if(approveCooldownTimer){clearInterval(approveCooldownTimer);approveCooldownTimer=null;}
+        if(remaining>0)approveCooldownTimer=setInterval(updateApproveCooldown,150);
+      };
+      $("candidateEditText").oninput=()=>{
+        t.text=$("candidateEditText").value;t.editedAt=now();lastEditAt=Date.now();updateApproveCooldown();
+        if(editSaveTimer)clearTimeout(editSaveTimer);
+        editSaveTimer=setTimeout(async()=>{
+          editSaveTimer=null;
+          if(await saveExam())toast("Зміни автоматично збережено.");
+        },1000);
+      };
+      $("candidateEditText").onblur=async()=>{
+        if(editSaveTimer){clearTimeout(editSaveTimer);editSaveTimer=null;}
+        if(await saveExam())toast("Зміни автоматично збережено.");
+      };
+      updateApproveCooldown();
+      $("resetEditedText").onclick=async()=>{
+        if(editSaveTimer){clearTimeout(editSaveTimer);editSaveTimer=null;}
+        const original=t.originalText??t.text;
+        if(t.text===original){$("candidateEditText").value=original;toast("Текст уже початковий.");return;}
+        t.text=original;t.editedAt=now();$("candidateEditText").value=original;
+        if(await saveExam()){renderExam();toast("Початковий текст відновлено.");}
+      };
+      $("approveTask").onclick=()=>decide(t,"approve","");
+      $("rejectTask").onclick=()=>{$("reasonBox").classList.remove("hidden");};
+      $("confirmReject").onclick=()=>{
+        const reason=$("rejectReason").value.trim();
+        if(!reason){toast("Вкажіть причину відхилення.");return;}
+        decide(t,"reject",reason);
+      };
+    }
   }
-  async function decide(t,decision,reason){if(editSaveTimer){clearTimeout(editSaveTimer);editSaveTimer=null;}t.decision=decision;t.reason=reason;t.decidedAt=now();await saveExam();renderExam();toast("Результат модерації передано екзаменатору.");}
+  async function decide(t,decision,reason){
+    if(editSaveTimer){clearTimeout(editSaveTimer);editSaveTimer=null;}
+    // Спочатку обов'язково фіксуємо останній текст. Рішення не надсилається, якщо цей запис не вдався.
+    if(!await saveExam())return;
+    const previous={decision:t.decision,reason:t.reason,decidedAt:t.decidedAt};
+    t.decision=decision;t.reason=reason;t.decidedAt=now();
+    if(!await saveExam()){
+      t.decision=previous.decision;t.reason=previous.reason;t.decidedAt=previous.decidedAt;
+      return;
+    }
+    if(approveCooldownTimer){clearInterval(approveCooldownTimer);approveCooldownTimer=null;}
+    renderExam();toast("Результат модерації передано екзаменатору.");
+  }
   $("finishExam").onclick=async()=>{
     const undecided=exam.tasks.filter(t=>!t.decision);
     if(undecided.length&&!confirm(`Залишилося ${undecided.length} непромодерованих оголошень. Завершити іспит?`))return;
