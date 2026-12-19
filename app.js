@@ -1,7 +1,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const views = ["homeView","identityView","examView"];
-  let role = null, user = null, exam = null, selectedTask = null, supabase = null, channel = null, localMode = true, editSaveTimer = null;
+  let role = null, user = null, exam = null, selectedTask = null, supabase = null, channel = null, localMode = true, editSaveTimer = null, saveQueue = Promise.resolve();
   const config = window.TSN_CONFIG || {};
   if (config.SUPABASE_URL && config.SUPABASE_ANON_KEY && window.supabase) {
     supabase = window.supabase.createClient(config.SUPABASE_URL, config.SUPABASE_ANON_KEY);
@@ -20,9 +20,13 @@
     return {code:code(),status:"active",createdAt:now(),examiner:user,candidate:null,settings:{target:10,passing:8},tasks:[]};
   }
   async function saveExam(){
-    if(localMode){localStorage.setItem("tsn_exam_"+exam.code,JSON.stringify(exam));return;}
-    const {error}=await supabase.from("exams").upsert({code:exam.code,state:exam,updated_at:now()},{onConflict:"code"});
-    if(error){console.error(error);toast("Не вдалося зберегти дані. Перевірте з'єднання.");}
+    const snapshot=JSON.parse(JSON.stringify(exam));
+    if(localMode){localStorage.setItem("tsn_exam_"+snapshot.code,JSON.stringify(snapshot));return;}
+    saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+      const {error}=await supabase.from("exams").upsert({code:snapshot.code,state:snapshot,updated_at:now()},{onConflict:"code"});
+      if(error)throw error;
+    });
+    try{await saveQueue;}catch(error){console.error(error);toast("Не вдалося зберегти дані. Перевірте з'єднання.");}
   }
   async function loadExam(c){
     if(localMode){const raw=localStorage.getItem("tsn_exam_"+c);return raw?JSON.parse(raw):null;}
@@ -33,7 +37,7 @@
     if(localMode||!supabase)return;
     if(channel)supabase.removeChannel(channel);
     channel=supabase.channel("exam-"+exam.code).on("postgres_changes",{event:"UPDATE",schema:"public",table:"exams",filter:"code=eq."+exam.code},payload=>{
-      if(payload.new?.state){if(JSON.stringify(payload.new.state)===JSON.stringify(exam))return;const editor=$("candidateEditText");if(editor&&!editor.disabled){const draft=editor.value;const taskId=selectedTask;exam=payload.new.state;const activeTask=exam.tasks.find(t=>t.id===taskId);if(activeTask){activeTask.text=draft;activeTask.editedAt=now();}return;}exam=payload.new.state;renderExam();}
+      if(payload.new?.state){if(JSON.stringify(payload.new.state)===JSON.stringify(exam))return;const editor=$("candidateEditText");if(editor&&!editor.disabled)return;exam=payload.new.state;renderExam();}
     }).subscribe();
   }
   async function refresh(){try{const latest=await loadExam(exam.code);if(latest){exam=latest;renderExam();}}catch(e){console.error(e);}}
