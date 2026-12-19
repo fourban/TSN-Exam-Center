@@ -57,6 +57,9 @@
       if(!payload.new?.state)return;
       const incoming=payload.new.state;
       if(JSON.stringify(incoming)===JSON.stringify(exam))return;
+      const previousPassing=Number(exam.settings?.passing??0);
+      const incomingPassing=Number(incoming.settings?.passing??0);
+      const passingChanged=role==="candidate"&&previousPassing!==incomingPassing;
       const editor=$("candidateEditText");
       const editorActive=!!(editor&&!editor.disabled&&role==="candidate");
       const draft=editorActive?editor.value:"";
@@ -65,6 +68,7 @@
       // Отримання оголошень і статусів працює незалежно від редактора.
       // Перемальовуємо списки, але не чіпаємо активне поле та його локальний текст.
       renderExam({preserveEditor:editorActive});
+      if(passingChanged)toast(`Екзаменатор змінив прохідний бал: було ${previousPassing}, тепер ${incomingPassing}.`);
     }).subscribe();
   }
   async function refresh(){try{const latest=await loadExam(exam.code);if(latest){exam=latest;renderExam();}}catch(e){console.error(e);}}
