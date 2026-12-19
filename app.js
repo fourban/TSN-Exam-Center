@@ -35,11 +35,36 @@
     const {data,error}=await supabase.from("exams").select("state").eq("code",c).maybeSingle();
     if(error) throw error; return data?.state || null;
   }
+  function mergeIncomingExam(incoming,preserveTaskId=null,preservedText=""){
+    if(!incoming||!exam)return;
+    const currentTasks=exam.tasks||[];
+    const currentById=new Map(currentTasks.map(task=>[task.id,task]));
+    const mergedTasks=(incoming.tasks||[]).map(remoteTask=>{
+      const current=currentById.get(remoteTask.id);
+      if(!current)return remoteTask;
+      const draft=preserveTaskId===remoteTask.id?preservedText:null;
+      Object.assign(current,remoteTask);
+      if(draft!==null){current.text=draft;}
+      return current;
+    });
+    Object.assign(exam,incoming);
+    exam.tasks=mergedTasks;
+  }
   function subscribe(){
     if(localMode||!supabase)return;
     if(channel)supabase.removeChannel(channel);
     channel=supabase.channel("exam-"+exam.code).on("postgres_changes",{event:"UPDATE",schema:"public",table:"exams",filter:"code=eq."+exam.code},payload=>{
-      if(payload.new?.state){if(JSON.stringify(payload.new.state)===JSON.stringify(exam))return;const editor=$("candidateEditText");if(editor&&!editor.disabled)return;exam=payload.new.state;renderExam();}
+      if(!payload.new?.state)return;
+      const incoming=payload.new.state;
+      if(JSON.stringify(incoming)===JSON.stringify(exam))return;
+      const editor=$("candidateEditText");
+      const editorActive=!!(editor&&!editor.disabled&&role==="candidate");
+      const draft=editorActive?editor.value:"";
+      const preserveId=editorActive?selectedTask:null;
+      mergeIncomingExam(incoming,preserveId,draft);
+      // Отримання оголошень і статусів працює незалежно від редактора.
+      // Перемальовуємо списки, але не чіпаємо активне поле та його локальний текст.
+      renderExam({preserveEditor:editorActive});
     }).subscribe();
   }
   async function refresh(){try{const latest=await loadExam(exam.code);if(latest){exam=latest;renderExam();}}catch(e){console.error(e);}}
@@ -87,7 +112,7 @@
     exam.tasks.push(task);await saveExam();$("announcementText").value="";$("textCounter").textContent="0 / 200";renderExam();toast("Оголошення надіслано екзаменованому.");
   };
   $("saveSettings").onclick=async()=>{const target=Math.max(1,Math.min(100,Number($("targetTasks").value)||1));const passing=Math.max(0,Number($("passingScore").value)||0);if(target<exam.tasks.length){toast("Кількість завдань не може бути меншою за вже надіслані.");return;}exam.settings={target,passing};await saveExam();renderExam();toast("Параметри іспиту збережено.");};
-  function renderExam(){
+  function renderExam(options={}){
     if(!exam)return;
     $("examSub").textContent=isExaminer()?(exam.candidate?`${exam.candidate.first} ${exam.candidate.last} • #${exam.candidate.id}`:"Очікування підключення екзаменованого"):`Екзаменатор: ${exam.examiner.first} ${exam.examiner.last} • #${exam.examiner.id}`;
     $("examinerTasks").innerHTML=exam.tasks.map(t=>`<div class="task-card"><div class="task-top"><span>${esc(t.author)} <span style="color:#788">#${esc(t.authorId)}</span></span><span>${fmt(t.createdAt)}</span></div><div class="task-body">${esc(t.text)}</div><div class="tag-row"><span class="tag">${esc(t.type)}</span>${t.urgent?'<span class="tag urgent">Терміново</span>':''}<span class="tag ${t.graded!==null?'good':t.decision?'wait':''}">${t.graded===null?(t.decision?"Очікує оцінки":"Очікує модерації"):(t.graded?"Оцінено правильно":"Оцінено неправильно")}</span></div></div>`).join("")||'<p class="muted">Поки що немає надісланих оголошень.</p>';
@@ -103,7 +128,7 @@
     document.querySelectorAll("[data-open]").forEach(el=>el.onclick=()=>{selectedTask=el.dataset.open;renderDetail();document.querySelectorAll("[data-open]").forEach(x=>x.classList.toggle("selected",x.dataset.open===selectedTask));});
     const progress=exam.tasks.filter(t=>t.decision).length;
     $("candidateProgress").textContent=`Опрацьовано ${progress} із ${exam.tasks.length} • Набрано ${score} балів`;
-    if(selectedTask)renderDetail();
+    if(selectedTask&&!options.preserveEditor)renderDetail();
     if(exam.status==="finished")renderResults();
   }
   function renderDetail(){
