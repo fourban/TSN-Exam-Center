@@ -33,7 +33,7 @@
     if(localMode||!supabase)return;
     if(channel)supabase.removeChannel(channel);
     channel=supabase.channel("exam-"+exam.code).on("postgres_changes",{event:"UPDATE",schema:"public",table:"exams",filter:"code=eq."+exam.code},payload=>{
-      if(payload.new?.state){if(JSON.stringify(payload.new.state)===JSON.stringify(exam))return;exam=payload.new.state;renderExam();}
+      if(payload.new?.state){if(JSON.stringify(payload.new.state)===JSON.stringify(exam))return;const editor=$("candidateEditText");if(editor&&!editor.disabled){const draft=editor.value;const taskId=selectedTask;exam=payload.new.state;const activeTask=exam.tasks.find(t=>t.id===taskId);if(activeTask){activeTask.text=draft;activeTask.editedAt=now();}return;}exam=payload.new.state;renderExam();}
     }).subscribe();
   }
   async function refresh(){try{const latest=await loadExam(exam.code);if(latest){exam=latest;renderExam();}}catch(e){console.error(e);}}
